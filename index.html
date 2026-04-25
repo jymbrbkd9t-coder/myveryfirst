@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>孔门人格测试</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500&family=Noto+Sans+SC:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+body{margin:0;background:#F5F3EF;color:#1F1F1F;font-family:"Noto Sans SC";}
+.container{max-width:720px;margin:auto;padding:40px 20px;}
+.hidden{display:none;}
+.title{font-size:30px;font-family:"Noto Serif SC";}
+.subtitle{color:#888;margin-bottom:40px;}
+.question{font-size:22px;margin-bottom:20px;}
+.option{border:1px solid #ddd;padding:14px;margin-bottom:10px;cursor:pointer;transition:.2s;}
+.option:hover{border-color:#000;transform:translateY(-2px);}
+.progress{height:4px;background:#ddd;margin-bottom:30px;}
+.bar{height:100%;background:#000;width:0%;}
+.btn{margin-top:30px;padding:10px 16px;border:1px solid #000;display:inline-block;cursor:pointer;}
+.result-title{font-size:26px;font-family:"Noto Serif SC";}
+.tags{color:#777;margin:20px 0;}
+.highlight{font-size:18px;margin:20px 0;}
+.tabs span{margin-right:15px;cursor:pointer;color:#999;}
+.tabs .active{color:#000;border-bottom:2px solid #000;}
+.quote{margin-top:20px;line-height:1.8;white-space:pre-line;}
+.comment{margin-top:30px;padding:12px;border-left:3px solid #000;background:#fff;line-height:1.6;}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<div id="intro">
+<div class="title">你在课题组是哪种孔门人？</div>
+<div class="subtitle">不是你选择人格，而是你的选择暴露了你。</div>
+<div class="btn" onclick="start()">开始测试</div>
+</div>
+
+<div id="quiz" class="hidden">
+<div class="progress"><div class="bar" id="bar"></div></div>
+<div class="question" id="q"></div>
+<div id="options"></div>
+</div>
+
+<div id="result" class="hidden">
+<div class="result-title" id="rTitle"></div>
+<div id="rSub"></div>
+<div class="highlight" id="rText"></div>
+<div class="tags" id="rTags"></div>
+<div id="rDesc"></div>
+
+<div class="tabs">
+<span class="active" onclick="switchTab(0)">原文</span>
+<span onclick="switchTab(1)">说人话</span>
+<span onclick="switchTab(2)">扎心</span>
+</div>
+
+<div class="quote" id="quote"></div>
+<div class="comment" id="comment"></div>
+
+<div class="btn" onclick="location.reload()">再测一次</div>
+</div>
+
+</div>
+
+<script>
+
+const questions = [
+
+["导师在凌晨2点发来一长串修改意见，而且语气比较严厉，你第一反应更接近：",
+["立刻回复“收到老师”，逐条认真看完并开始修改，即使很困也会强撑着做完一部分","A"],
+["快速浏览重点内容，标记关键问题，决定第二天头脑清醒时再系统处理","B"],
+["先判断这些修改是否真的有必要，有些地方如果觉得不合理会先放一放","C"],
+["看到消息但选择不回复，心里觉得这种时间点不合理，准备第二天再说","D"]],
+
+["在组会上你的汇报被导师当众指出问题，而且语气不太客气，你更可能：",
+["明显开始反思自己哪里做得不够好，甚至会在会后反复复盘自己的问题","A"],
+["能接受批评，但会理性分析哪些是合理的，哪些可能只是导师的偏好","B"],
+["当下不反驳，但心里其实不太认同，觉得有些批评并不公平","C"],
+["当场就想解释甚至反驳，觉得有些问题不应该由你承担","D"]],
+
+["如果你的研究方向短期内看不到成果，也没有明确考核压力，你会：",
+["反而更认真推进，因为你认为学术本身就应该追求深度和长期价值","A"],
+["按照自己的兴趣节奏推进，不会逼自己，但也不会完全放弃","B"],
+["开始考虑这个方向的现实价值，比如能不能转化为资源或实际收益","C"],
+["逐渐失去动力，觉得既然没有回报或压力，就没必要投入太多精力","D"]],
+
+["在做一个项目时，你更在意哪一件事：",
+["这个事情本身是否是“对的”、是否符合某种标准或原则","A"],
+["这个事情是否有意义、是否真的解决了某个问题","B"],
+["这个事情最终能带来什么回报，比如资源、人脉或成果","C"],
+["这个事情做起来是否轻松、不会消耗太多精力","D"]],
+
+["在课题组里，你更像是哪一种角色：",
+["不一定话多，但在关键时刻会成为大家精神上的参照或稳定力量","A"],
+["承担具体任务最多的人，很多事情最后都会落到你身上去执行","B"],
+["比较擅长和人打交道，能帮团队争取资源或维持关系","C"],
+["不太按常规出牌，有时候会打破原有节奏甚至带来不确定性","D"]],
+
+["当你感受到明显的“内卷压力”时，你更可能：",
+["提高对自己的要求，希望在同样环境下做到更好甚至更极致","A"],
+["虽然不太喜欢，但会被环境带动着一起卷，很难完全抽离","B"],
+["开始思考有没有其他路径，比如换方向或寻找更有性价比的选择","C"],
+["直接降低参与度，甚至考虑退出这个竞争环境","D"]],
+
+["当你发现导师或上级的某个判断可能是错误的，你通常会：",
+["尝试从他的角度理解为什么会这样想，优先调整自己的理解","A"],
+["以提问的方式委婉表达疑问，让对方自己意识到问题","B"],
+["表面上接受，但私下按自己的理解来处理事情","C"],
+["比较直接指出问题，哪怕可能会带来关系上的紧张","D"]],
+
+["你在准备一次PPT汇报时，更接近哪种状态：",
+["反复打磨结构和表达，希望逻辑尽可能严谨、没有漏洞","A"],
+["尽量把内容做完整，信息充分，让别人一看就明白全貌","B"],
+["会在表达方式和视觉呈现上下功夫，希望更有吸引力","C"],
+["以完成为目标，达到基本要求即可，不会投入过多精力","D"]],
+
+["别人对你的评价更可能是：",
+["比较纯粹，有自己的坚持，但有时候显得有点“太理想化”","A"],
+["很靠谱，交给你的事情基本不会出问题，但也比较辛苦","B"],
+["很会来事，情商高，懂得在不同人之间周旋","C"],
+["有点难搞，不太按常理出牌，让人有时摸不透","D"]],
+
+["对于各种制度、规则或潜在的“潜规则”，你的态度是：",
+["倾向于遵守，因为你认为规则本身有其存在的合理性","A"],
+["会先理解规则背后的逻辑，再决定如何在其中行动","B"],
+["把规则当作工具，在允许范围内尽量为自己争取利益","C"],
+["如果觉得不合理，会有打破甚至无视它的冲动","D"]],
+
+["在人际关系中，你更接近哪种模式：",
+["更习惯付出和体谅对方，很少优先考虑自己的需求","A"],
+["重视责任和稳定，会尽量维持关系的长期性","B"],
+["会在关系中进行权衡，考虑投入与回报是否对等","C"],
+["倾向保持一定距离，不希望被关系束缚或消耗","D"]],
+
+["如果一定要说你内心最深的焦虑，更可能是：",
+["担心自己做错、走偏，或者没有达到应有的标准","A"],
+["担心做的事情没有意义，最终变成无效努力","B"],
+["担心投入很多却没有得到相应回报或现实收益","C"],
+["担心被束缚在某种结构里，失去选择和自由","D"]]
+
+];
+
+let i=0;
+let score={颜回:0,子路:0,子贡:0,宰予:0,冉有:0,子夏:0,曾子:0};
+
+function start(){
+intro.classList.add("hidden");
+quiz.classList.remove("hidden");
+render();
+}
+
+function render(){
+q.innerText=questions[i][0];
+let html="";
+questions[i].slice(1).forEach(o=>{
+html+=`<div class="option" onclick="choose('${o[1]}')">${o[0]}</div>`;
+});
+options.innerHTML=html;
+bar.style.width=((i+1)/questions.length*100)+"%";
+}
+
+function choose(type){
+if(type==="A"){score["颜回"]+=2;score["曾子"]+=1;}
+if(type==="B"){score["子夏"]+=2;score["冉有"]+=1;}
+if(type==="C"){score["子贡"]+=2;}
+if(type==="D"){score["宰予"]+=2;score["子路"]+=1;}
+i++;
+i<questions.length?render():showResult();
+}
+
+function showResult(){
+quiz.classList.add("hidden");
+result.classList.remove("hidden");
+
+let res=Object.entries(score).sort((a,b)=>b[1]-a[1])[0][0];
+
+const data={
+
+"颜回":{
+title:"你是——颜回",
+sub:"名：回｜字：子渊",
+text:"你不是在做学术，你是在用生命维持一个精神坐标。",
+tags:"#纯粹 #理想主义 #精神世界",
+desc:"你极度自洽，对外部评价不敏感。能在低回报环境中长期坚持，是典型“以内在意义驱动”的人格。",
+quote:[
+"贤哉，回也！一箪食，一瓢饮，在陋巷，人不堪其忧，回也不改其乐。贤哉，回也！——《论语·雍也》",
+"你不是忍耐，而是真的觉得这件事值得。你可以过苦日子，但前提是你相信它有意义。",
+"你最大的问题：世界不会奖励纯粹。你以为自己在坚持理想，别人只看到你在吃苦。"
+],
+comment:"理想可以有，但你得学会让它“活下来”。"
+},
+
+"子路":{
+title:"你是——子路",
+sub:"名：仲由｜字：子路",
+text:"你不是冲动，你只是比别人更早行动。",
+tags:"#行动力 #直率 #对抗性",
+desc:"典型行动型人格，决策快、执行狠，但容易忽略复杂性。",
+quote:[
+"子路有闻，未之能行，唯恐有闻。——《论语·公冶长》",
+"你是那种“听懂就上”的人，不喜欢拖延，也不擅长观望。",
+"问题是：世界不是靠勇气解决的。你冲得越快，撞得也越狠。"
+],
+comment:"你需要的不是更努力，而是更慢一点。"
+},
+
+"子贡":{
+title:"你是——子贡",
+sub:"名：端木赐｜字：子贡",
+text:"你把一切关系都看成资源流动。",
+tags:"#现实主义 #社交能力 #资源整合",
+desc:"高社会敏感度人格，擅长交换与博弈。",
+quote:[
+"赐不受命，而货殖焉，亿则屡中。——《论语·先进》",
+"你很清楚规则，也很会利用规则。你不会白干，你要回报。",
+"但问题是：当一切都变成交换，你会慢慢失去“真正想要什么”。"
+],
+comment:"你赢得很多，但未必拥有很多。"
+},
+
+"宰予":{
+title:"你是——宰予",
+sub:"名：宰予｜字：子我",
+text:"你不是懒，你是不信这一套。",
+tags:"#反权威 #怀疑 #清醒",
+desc:"高质疑人格，对规则天然不信任。",
+quote:[
+"朽木不可雕也，粪土之墙不可圬也。——《论语·公冶长》",
+"你会问“为什么”，而不是直接服从。",
+"但代价是：当你看穿规则，也就失去了被体系接纳的资格。"
+],
+comment:"清醒是好事，但你得决定——你要不要参与这个游戏。"
+},
+
+"冉有":{
+title:"你是——冉有",
+sub:"名：冉求｜字：子有",
+text:"你解决了所有问题，唯独没有解决自己。",
+tags:"#执行力 #责任型 #工具人",
+desc:"高责任人格，适合复杂系统中的执行与协调。",
+quote:[
+"求也艺，于从政乎何有？——《论语·雍也》",
+"你什么都能做，而且能做好。",
+"问题是：你太好用了，好用到别人忘了你也是人。"
+],
+comment:"别再只是“有用”，试着对自己有点用。"
+},
+
+"子夏":{
+title:"你是——子夏",
+sub:"名：卜商｜字：子夏",
+text:"你很清楚什么是对的，但世界不一定在乎。",
+tags:"#知识型 #逻辑 #细节控",
+desc:"偏理性知识人格，追求系统与规范。",
+quote:[
+"博学而笃志，切问而近思，仁在其中矣。——《论语·子张》",
+"你擅长理解世界，而不是改变世界。",
+"但问题是：理解本身，不等于价值。"
+],
+comment:"你需要的不只是正确，而是“被需要”。"
+},
+
+"曾子":{
+title:"你是——曾子",
+sub:"名：曾参｜字：子舆",
+text:"你活在一个不断自我校正的系统里。",
+tags:"#自省 #克制 #稳定",
+desc:"高度自律人格，依赖内在道德结构。",
+quote:[
+"吾日三省吾身：为人谋而不忠乎？与朋友交而不信乎？传不习乎？——《论语·学而》",
+"你每天都在检查自己。",
+"但问题是：你对自己太严，对世界却太宽。"
+],
+comment:"你不是不够好，你只是太不放过自己。"
+}
+
+};
+
+renderResult(data[res]);
+}
+
+let current=[];
+function renderResult(d){
+rTitle.innerText=d.title;
+rSub.innerText=d.sub;
+rText.innerText=d.text;
+rTags.innerText=d.tags;
+rDesc.innerText=d.desc;
+comment.innerText=d.comment;
+current=d.quote;
+switchTab(0);
+}
+
+function switchTab(i){
+document.querySelectorAll(".tabs span").forEach(t=>t.classList.remove("active"));
+document.querySelectorAll(".tabs span")[i].classList.add("active");
+quote.innerText=current[i];
+}
+
+</script>
+
+</body>
+</html>
