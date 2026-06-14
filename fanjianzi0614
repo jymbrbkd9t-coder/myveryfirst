@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>繁简字教学游戏</title>
+<style>
+body{font-family:Microsoft YaHei,sans-serif;background:#eef4ff;margin:0;padding:20px;text-align:center}
+h1{color:#3f6df6}
+.panel{display:flex;justify-content:center;gap:20px;flex-wrap:wrap;margin:15px 0}
+.cardinfo{background:#fff;padding:10px 16px;border-radius:12px}
+button{background:#3f6df6;color:#fff;border:none;padding:10px 18px;border-radius:10px;cursor:pointer;margin:5px}
+.area{display:flex;justify-content:center;gap:80px;margin-top:20px}
+.column{display:grid;grid-template-columns:repeat(2,90px);gap:12px}
+.tile{width:90px;height:90px;background:#fff;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:36px;cursor:pointer}
+.selected{outline:4px solid #3f6df6}
+.matched{visibility:hidden}
+#advanced,#wrongBook{display:none;background:#fff;padding:20px;border-radius:12px;max-width:700px;margin:20px auto}
+.option{display:block;text-align:left;padding:10px;margin:8px;border:1px solid #ddd;border-radius:8px}
+</style>
+</head>
+<body>
+<h1>繁简字教学游戏</h1>
+
+<div>
+<button onclick="loadLevel('beginner')">初级</button>
+<button onclick="loadLevel('intermediate')">中级</button>
+<button onclick="startAdvanced()">高级挑战</button>
+<button onclick="showWrongBook()">错题本</button>
+<button onclick="exportScore()">导出成绩</button>
+</div>
+
+<div class="panel">
+<div class="cardinfo">时间：<span id="timer">0</span>s</div>
+<div class="cardinfo">错误：<span id="wrong">0</span></div>
+<div class="cardinfo">剩余：<span id="remain">0</span></div>
+</div>
+
+<div id="matchGame">
+<div class="area">
+<div><h3>繁体</h3><div id="trad" class="column"></div></div>
+<div><h3>简体</h3><div id="simp" class="column"></div></div>
+</div>
+</div>
+
+<div id="advanced"></div>
+<div id="wrongBook"></div>
+
+<script>
+const levels={
+beginner:[
+{trad:"學",simp:"学"},
+{trad:"愛",simp:"爱"},
+{trad:"書",simp:"书"},
+{trad:"長",simp:"长"},
+{trad:"車",simp:"车"},
+{trad:"東",simp:"东"},
+{trad:"門",simp:"门"},
+{trad:"馬",simp:"马"},
+{trad:"會",simp:"会"}
+],
+intermediate:[
+{trad:"過",simp:"过"},
+{trad:"時",simp:"时"},
+{trad:"鐵",simp:"铁"},
+{trad:"買",simp:"买"},
+{trad:"賣",simp:"卖"},
+{trad:"國",simp:"国"},
+{trad:"龍",simp:"龙"},
+{trad:"認",simp:"认"},
+{trad:"遠",simp:"远"},
+{trad:"園",simp:"园"},
+{trad:"運",simp:"运"},
+{trad:"辦",simp:"办"},
+{trad:"點",simp:"点"},
+{trad:"邊",simp:"边"},
+{trad:"對",simp:"对"},
+{trad:"進",simp:"进"}
+]
+};
+
+const advancedQuestions=[
+{simp:"斗",correct:["鬥","斗"],options:["鬥","斗","抖","料"]},
+{simp:"面",correct:["麵","面"],options:["麵","面","腼","靦"]},
+{simp:"郁",correct:["鬱","郁"],options:["鬱","郁","隨","陏"]},
+{simp:"里",correct:["裏","里"],options:["裏","里","理","厘"]},
+{simp:"只",correct:["隻","祇","只"],options:["隻","祇","只","支"]},
+{simp:"复",correct:["復","複","覆"],options:["復","複","覆","腹"]},
+{simp:"系",correct:["系","係","繫"],options:["系","係","繫","細"]},
+{simp:"台",correct:["臺","檯","颱","台"],options:["臺","檯","颱","台"]},
+{simp:"尽",correct:["盡","儘"],options:["盡","儘","烬","藎"]},
+{simp:"历",correct:["曆","歷"],options:["曆","歷","厲","勵"]},
+{simp:"获",correct:["獲","穫"],options:["獲","穫","護","擭"]},
+{simp:"汇",correct:["匯","彙"],options:["匯","彙","會","誨"]},
+{simp:"坛",correct:["壇","罎"],options:["壇","罎","動","雲"]},
+{simp:"团",correct:["團","糰"],options:["團","糰","轉","囤"]},
+{simp:"脏",correct:["髒","臟"],options:["髒","臟","賍","樁"]},
+{simp:"钟",correct:["鐘","鍾"],options:["鐘","鍾","種","腫"]},
+{simp:"筑",correct:["築","筑"],options:["築","筑","竹","竺"]},
+{simp:"症",correct:["癥","症"],options:["癥","症","證","征"]},
+{simp:"签",correct:["簽","籤"],options:["簽","籤","劍","檢"]},
+{simp:"板",correct:["闆","板"],options:["闆","板","版","飯"]},
+{simp:"表",correct:["錶","表"],options:["錶","表","裱","俵"]},
+{simp:"别",correct:["彆","別"],options:["彆","別","捌","拐"]},
+{simp:"卜",correct:["蔔","卜"],options:["蔔","卜","仆","訃"]},
+{simp:"虫",correct:["蟲","虫"],options:["蟲","虫","蛊","虽"]},
+{simp:"出",correct:["齣","出"],options:["齣","出","拙","咄"]},
+{simp:"冬",correct:["鼕","冬"],options:["鼕","冬","終","咚"]},
+{simp:"谷",correct:["穀","谷"],options:["穀","谷","浴","峪"]},
+{simp:"胡",correct:["鬍","胡"],options:["鬍","胡","湖","蝴"]}
+];
+
+let selectedTrad=null,selectedSimp=null,current=[],wrong=0,timer=0,tid=null;
+let wrongBook=[];
+let advIndex=0,advScore=0;
+
+function shuffle(a){return [...a].sort(()=>Math.random()-0.5)}
+function startTimer(){clearInterval(tid);timer=0;timerEl();tid=setInterval(()=>{timer++;timerEl()},1000)}
+function timerEl(){document.getElementById('timer').textContent=timer}
+
+function loadLevel(level){
+document.getElementById('advanced').style.display='none';
+document.getElementById('matchGame').style.display='block';
+current=levels[level];
+renderMatch();
+startTimer();
+}
+
+function renderMatch(){
+selectedTrad=null;selectedSimp=null;
+document.getElementById('trad').innerHTML='';
+document.getElementById('simp').innerHTML='';
+document.getElementById('remain').textContent=current.length;
+
+shuffle(current).forEach(i=>{
+let d=document.createElement('div');
+d.className='tile'; d.textContent=i.trad; d.dataset.a=i.simp;
+d.onclick=()=>pickTrad(d);
+trad.appendChild(d);
+});
+
+shuffle(current).forEach(i=>{
+let d=document.createElement('div');
+d.className='tile'; d.textContent=i.simp; d.dataset.a=i.simp;
+d.onclick=()=>pickSimp(d);
+simp.appendChild(d);
+});
+}
+
+function pickTrad(d){
+document.querySelectorAll('#trad .tile').forEach(x=>x.classList.remove('selected'));
+d.classList.add('selected'); selectedTrad=d; check();
+}
+function pickSimp(d){
+document.querySelectorAll('#simp .tile').forEach(x=>x.classList.remove('selected'));
+d.classList.add('selected'); selectedSimp=d; check();
+}
+function check(){
+if(!selectedTrad||!selectedSimp)return;
+if(selectedTrad.dataset.a===selectedSimp.dataset.a){
+selectedTrad.classList.add('matched');
+selectedSimp.classList.add('matched');
+selectedTrad=selectedSimp=null;
+let remain=document.querySelectorAll('.tile:not(.matched)').length/2;
+document.getElementById('remain').textContent=remain;
+if(remain===0) alert('通关成功！');
+}else{
+wrong++;
+document.getElementById('wrong').textContent=wrong;
+wrongBook.push({type:'配对',correct:selectedTrad.dataset.a,user:selectedSimp.textContent});
+setTimeout(()=>{
+selectedTrad.classList.remove('selected');
+selectedSimp.classList.remove('selected');
+selectedTrad=selectedSimp=null;
+},400);
+}
+}
+
+function startAdvanced(){
+document.getElementById('matchGame').style.display='none';
+document.getElementById('advanced').style.display='block';
+advIndex=0;advScore=0;
+renderAdvanced();
+}
+
+function renderAdvanced(){
+let q=advancedQuestions[advIndex];
+let html=`<h2>高级挑战 ${advIndex+1}/${advancedQuestions.length}</h2>
+<h1>${q.simp}</h1><p>请选择所有正确繁体字</p>`;
+q.options.forEach(o=>{
+html+=`<label class="option"><input type="checkbox" value="${o}"> ${o}</label>`;
+});
+html+=`<button onclick="submitAdvanced()">提交</button>`;
+advanced.innerHTML=html;
+}
+
+function submitAdvanced(){
+let q=advancedQuestions[advIndex];
+let checked=[...document.querySelectorAll('#advanced input:checked')].map(x=>x.value).sort().join(',');
+let correct=[...q.correct].sort().join(',');
+if(checked===correct){advScore++;}
+else{
+wrongBook.push({type:'多选',simp:q.simp,correct:q.correct.join('、'),user:checked});
+}
+advIndex++;
+if(advIndex>=advancedQuestions.length){
+advanced.innerHTML=`<h2>挑战完成</h2><p>得分 ${advScore}/${advancedQuestions.length}</p>`;
+}else renderAdvanced();
+}
+
+function showWrongBook(){
+let box=document.getElementById('wrongBook');
+box.style.display='block';
+if(!wrongBook.length){box.innerHTML='<h3>暂无错题</h3>';return;}
+box.innerHTML='<h3>错题本</h3>'+wrongBook.map((w,i)=>`<p>${i+1}. ${JSON.stringify(w)}</p>`).join('');
+}
+
+function exportScore(){
+let csv="时间,错误数\n"+timer+","+wrong;
+let blob=new Blob([csv],{type:'text/csv'});
+let a=document.createElement('a');
+a.href=URL.createObjectURL(blob);
+a.download='成绩.csv';
+a.click();
+}
+
+loadLevel('beginner');
+</script>
+</body>
+</html>
